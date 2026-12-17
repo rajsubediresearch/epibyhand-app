@@ -35,7 +35,15 @@ jobs:
             any::shiny
             any::bslib
             any::commonmark
-            any::epibyhand
+
+      # Install epibyhand from R-universe rather than CRAN, so that shinylive
+      # bundles R-universe's WebAssembly build of the current release. The
+      # default webR repository can lag CRAN by months.
+      - name: Install epibyhand from R-universe
+        run: |
+          install.packages("epibyhand", repos = "https://cran.r-universe.dev")
+          print(packageVersion("epibyhand"))
+        shell: Rscript {0}
 
       - name: Export app with shinylive
         run: |

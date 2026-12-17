@@ -9,6 +9,18 @@
 
 library(shiny)
 library(bslib)
+
+# In the browser (webR), make sure the epibyhand loaded is a recent release.
+# The default webR package repository can lag CRAN by months; R-universe
+# builds every CRAN release for WebAssembly within a day.
+# (packageVersion() reads the installed DESCRIPTION without loading the
+# package, so a newer version can still be installed and attached below.)
+if (R.version$os == "emscripten" &&
+    (!nzchar(system.file(package = "epibyhand")) ||
+     utils::packageVersion("epibyhand") < "0.4.0")) {
+  webr::install("epibyhand", repos = "https://cran.r-universe.dev")
+}
+
 library(epibyhand)
 
 # ---- helpers ------------------------------------------------------------------

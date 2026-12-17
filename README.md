@@ -56,8 +56,10 @@ shiny::runApp("app")
 
 On every push to `main`, a GitHub Action exports the app with
 `shinylive::export()` and publishes the result to GitHub Pages. The app uses
-the latest CRAN release of epibyhand as built for WebAssembly, so it always
-matches a released version of the package.
+the current CRAN release of epibyhand, as built for WebAssembly by
+[R-universe](https://cran.r-universe.dev/epibyhand), so it always matches a
+released version of the package. The version in use is shown at the bottom of
+the sidebar.
 
 ## License
 
