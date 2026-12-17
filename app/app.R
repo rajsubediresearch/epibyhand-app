@@ -223,7 +223,9 @@ tab <- function(title, inputs, id, note = NULL) {
 
 ui <- page_navbar(
   title = "epibyhand",
-  theme = bs_theme(version = 5, bootswatch = "flatly"),
+  # The default theme ships precompiled. A Bootswatch theme or custom colours
+  # would make Sass compile the stylesheet in the browser at start-up, which
+  # overflows Safari's smaller WebAssembly stack and leaves a blank page.
   header = tags$head(tags$style(HTML("
     .twobytwo td, .twobytwo th { vertical-align: middle; }
     .twobytwo .form-group { margin-bottom: 0; }
