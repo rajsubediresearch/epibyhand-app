@@ -45,6 +45,21 @@ app to the package itself, and the
 [epibyhand tutorial](https://github.com/rajsubediresearch/epibyhand-tutorial)
 covers every function in depth.
 
+## If the page stays blank
+
+* **Give the first visit up to a minute.** R itself is downloading into the
+  browser; later visits are much faster.
+* **Use a normal browser window.** The app relies on a service worker, which
+  private or incognito windows (in Firefox especially), Brave's shields, some
+  privacy extensions, and the browsers built into other apps can block. Chrome,
+  Edge, Firefox and Safari in a normal window all work.
+* **After an update, reload with Cmd + Shift + R** (Ctrl + Shift + R on
+  Windows) so the browser does not keep an older version.
+
+If it is still blank, open the browser's console (in Chrome: View → Developer
+→ JavaScript Console) and include the red error lines in an
+[issue](https://github.com/rajsubediresearch/epibyhand-app/issues).
+
 ## Running it locally
 
 ```r
@@ -60,6 +75,13 @@ the current CRAN release of epibyhand, as built for WebAssembly by
 [R-universe](https://cran.r-universe.dev/epibyhand), so it always matches a
 released version of the package. The version in use is shown at the bottom of
 the sidebar.
+
+## Citing
+
+To cite the calculations, cite the epibyhand package: `citation("epibyhand")`
+in R, or DOI [10.5281/zenodo.21808842](https://doi.org/10.5281/zenodo.21808842).
+The app itself can be cited from [CITATION.cff](CITATION.cff) (GitHub's
+"Cite this repository" button).
 
 ## License
 

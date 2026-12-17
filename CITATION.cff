@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use this app, please cite it as below. To cite the methods, cite the epibyhand R package."
+type: software
+title: "epibyhand in the browser: a web app for worked epidemiological derivations"
+version: 1.0.0
+date-released: 2026-12-17
+authors:
+  - family-names: Subedi
+    given-names: Raj
+    email: rajsubediresearch@gmail.com
+    orcid: "https://orcid.org/0000-0002-9173-4063"
+abstract: >-
+  A Shiny web app, run in the browser with shinylive and webR, for the
+  epibyhand R package. It computes classical epidemiological measures from
+  2 x 2 tables, stratified data, screening tests, person-time, standardization
+  and years of potential life lost, and shows the complete worked derivation
+  for each, with a checker for hand calculations.
+license: MIT
+repository-code: "https://github.com/rajsubediresearch/epibyhand-app"
+url: "https://rajsubediresearch.github.io/epibyhand-app/"
+keywords:
+  - epidemiology
+  - teaching
+  - shiny
+  - shinylive
+  - webr
+references:
+  - type: software
+    title: "epibyhand: Worked Derivations for Classical Epidemiological Measures"
+    authors:
+      - family-names: Subedi
+        given-names: Raj
+    doi: 10.5281/zenodo.21808842
+    url: "https://cran.r-project.org/package=epibyhand"
