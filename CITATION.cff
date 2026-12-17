@@ -4,6 +4,11 @@ type: software
 title: "epibyhand in the browser: a web app for worked epidemiological derivations"
 version: 1.0.0
 date-released: 2026-12-17
+doi: 10.5281/zenodo.25343747
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25343747
+    description: Version DOI for v1.0.0
 authors:
   - family-names: Subedi
     given-names: Raj

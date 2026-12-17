@@ -1,5 +1,7 @@
 # epibyhand in the browser
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25343747.svg)](https://doi.org/10.5281/zenodo.25343747)
+
 A web app for the [epibyhand](https://cran.r-project.org/package=epibyhand) R
 package. Enter your numbers, choose a measure, and see the complete worked
 derivation: every intermediate quantity, the formula, and the formula with
@@ -80,8 +82,9 @@ the sidebar.
 
 To cite the calculations, cite the epibyhand package: `citation("epibyhand")`
 in R, or DOI [10.5281/zenodo.21808842](https://doi.org/10.5281/zenodo.21808842).
-The app itself can be cited from [CITATION.cff](CITATION.cff) (GitHub's
-"Cite this repository" button).
+To cite the app itself: DOI
+[10.5281/zenodo.25343747](https://doi.org/10.5281/zenodo.25343747), or
+GitHub's "Cite this repository" button.
 
 ## License
 
