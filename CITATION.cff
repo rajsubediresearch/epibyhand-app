@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this app, please cite it as below. To cite the methods, cite the epibyhand R package."
 type: software
 title: "epibyhand in the browser: a web app for worked epidemiological derivations"
-version: 1.0.0
+version: 1.0.1
 date-released: 2026-12-17
 doi: 10.5281/zenodo.25343746
 identifiers:
