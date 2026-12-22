@@ -41,17 +41,17 @@ For every result you can:
 ## For instructors
 
 The app needs no accounts and no installation: students need only a
-current browser on a computer (see [Browsers](#browsers)). The downloadable LaTeX is a convenient way to
-produce answer keys. The R code shown under each result is the bridge from the
+current browser on a computer or iPhone (see [Browsers](#browsers)). The
+downloadable LaTeX is a convenient way to produce answer keys. The R code shown under each result is the bridge from the
 app to the package itself, and the
 [epibyhand tutorial](https://github.com/rajsubediresearch/epibyhand-tutorial)
 covers every function in depth.
 
 ## Browsers
 
-Use a current version of **Chrome, Edge, Firefox or Safari on a computer.**
-Safari needs version 1.0.2 of the app or later. The app has not been tested on
-phones and tablets; if it does not load there, use a computer.
+Use a current version of **Chrome, Edge, Firefox or Safari on a computer.** The
+app also works on iPhone, where the tabs are in the ☰ menu at the top. It has
+not been tested on iPad or Android; if it does not load there, use a computer.
 
 ## If the page stays blank
 
