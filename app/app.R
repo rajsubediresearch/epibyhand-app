@@ -102,36 +102,35 @@ two_by_two_inputs <- function(prefix, vals, row_names, col_names) {
 
 result_ui <- function(id) {
   ns <- NS(id)
-  tagList(
-    uiOutput(ns("derivation")),
-    hr(),
-    layout_columns(
-      col_widths = c(6, 6),
-      card(
-        card_header("Check your hand calculation"),
-        p(class = "small text-muted",
-          "Type the number you got. epibyhand finds where it matches the",
-          "working above, or where you went wrong."),
-        layout_columns(
-          col_widths = c(6, 6),
-          numericInput(ns("guess"), "Your answer", value = NA, width = "100%"),
-          selectInput(ns("step"), "Compare with", choices = c("Final answer" = ""),
+  # Built in steps, not one nested call: see prerender() below for why.
+  answer <- numericInput(ns("guess"), "Your answer", value = NA, width = "100%")
+  step <- selectInput(ns("step"), "Compare with", choices = c("Final answer" = ""),
                       width = "100%")
-        ),
-        verbatimTextOutput(ns("check"))
-      ),
-      card(
-        card_header("Take it with you"),
-        p(class = "small text-muted", "The same calculation in R, and the worked",
-          "solution as a document."),
-        verbatimTextOutput(ns("code")),
-        div(
-          downloadButton(ns("tex"), "LaTeX (.tex)", class = "btn-sm"),
-          downloadButton(ns("md"), "Markdown (.md)", class = "btn-sm")
-        )
-      )
+  guess <- layout_columns(col_widths = c(6, 6), answer, step)
+  guess <- prerender(guess)
+  check <- card(
+    card_header("Check your hand calculation"),
+    p(class = "small text-muted",
+      "Type the number you got. epibyhand finds where it matches the",
+      "working above, or where you went wrong."),
+    guess,
+    verbatimTextOutput(ns("check"))
+  )
+  check <- prerender(check)
+  take <- card(
+    card_header("Take it with you"),
+    p(class = "small text-muted", "The same calculation in R, and the worked",
+      "solution as a document."),
+    verbatimTextOutput(ns("code")),
+    div(
+      downloadButton(ns("tex"), "LaTeX (.tex)", class = "btn-sm"),
+      downloadButton(ns("md"), "Markdown (.md)", class = "btn-sm")
     )
   )
+  take <- prerender(take)
+  cards <- layout_columns(col_widths = c(6, 6), check, take)
+  cards <- prerender(cards)
+  tagList(uiOutput(ns("derivation")), hr(), cards)
 }
 
 result_server <- function(id, deriv, code, settings) {
@@ -211,21 +210,174 @@ intro <- p(class = "text-muted small",
   tags$a(href = "https://cran.r-project.org/package=epibyhand", "epibyhand"),
   "R package.")
 
-tab <- function(title, inputs, id, note = NULL) {
-  nav_panel(title,
-    layout_columns(
-      col_widths = c(4, 8),
-      card(card_header("Data"), inputs, note),
-      div(result_ui(id))
-    )
-  )
+# Safari gives R in the browser a much smaller call stack than Chrome does, and
+# building or rendering a deeply nested page in one go overflows it: the app
+# starts, but its page never arrives (a GitHub 404 appears instead). So the page
+# is built in small steps, innermost first, each kept as finished HTML. The
+# steps are separate statements on purpose: R evaluates arguments lazily, so
+# writing them as one nested call would bring the depth back.
+app_theme <- bs_theme(version = 5)
+bs_global_set(app_theme)  # so each piece is given this theme's CSS
+
+prerender <- function(x) {
+  force(x)
+  out <- htmltools::renderTags(x)
+  htmltools::attachDependencies(HTML(out$html), out$dependencies)
 }
+
+tab <- function(title, inputs, id, note = NULL) {
+  inputs <- prerender(inputs)
+  data_card <- card(card_header("Data"), inputs, note)
+  data_card <- prerender(data_card)
+  results <- result_ui(id)
+  results <- prerender(results)
+  results <- div(results)
+  body <- layout_columns(col_widths = c(4, 8), data_card, results)
+  body <- prerender(body)
+  nav_panel(title, body)
+}
+
+side <- prerender(tagList(
+  intro,
+  radioButtons("verbose", "How much working",
+               c("Full working" = 2, "Formulas only" = 1, "Answer only" = 0)),
+  radioButtons("display", "Show as",
+               c("Typeset" = "typeset", "R console" = "console")),
+  selectInput("conf", "Confidence level", c("95%" = 0.95, "90%" = 0.90, "99%" = 0.99)),
+  sliderInput("digits", "Digits", min = 2, max = 6, value = 4, step = 1),
+  uiOutput("version")
+))
+page_sidebar_ui <- sidebar(width = 260, side)
+
+# -- 2 x 2 measures
+tab_2x2 <- tab("2 × 2 table",
+  tagList(
+    selectInput("tt_measure", "Measure", c(
+      "Risk ratio" = "risk_ratio", "Risk difference" = "risk_difference",
+      "Odds ratio" = "odds_ratio",
+      "Attributable fraction, exposed" = "af_exposed",
+      "Attributable fraction, population" = "af_population")),
+    two_by_two_inputs("tt", c(54, 16, 8, 42), c("Exposed", "Unexposed"),
+                      c("Case", "Non-case")),
+    p(class = "small text-muted",
+      "Example: a church picnic. Of 70 who ate the potato salad, 54 fell ill;",
+      "of 50 who did not, 8.")
+  ), "tt_out")
+
+# -- stratified 2 x 2
+tab_strat <- tab("Stratified",
+  tagList(
+    selectInput("st_measure", "Method", c(
+      "Mantel-Haenszel odds ratio" = "mh_odds_ratio",
+      "Mantel-Haenszel risk ratio" = "mh_risk_ratio",
+      "Breslow-Day homogeneity test" = "homogeneity")),
+    textAreaInput("st_rows", "Strata: one per line, as label, a, b, c, d",
+                  "Stratum 1, 10, 20, 5, 40\nStratum 2, 30, 15, 20, 25",
+                  rows = 6, width = "100%"),
+    p(class = "small text-muted",
+      "a, b: exposed cases and non-cases. c, d: unexposed cases and non-cases.")
+  ), "st_out")
+
+# -- screening
+tab_screen <- tab("Screening",
+  tagList(
+    radioButtons("sc_which", "Predictive value",
+                 c("Positive (PPV)" = "positive", "Negative (NPV)" = "negative"),
+                 inline = TRUE),
+    two_by_two_inputs("sc", c(90, 180, 10, 1720), c("Test +", "Test −"),
+                      c("Diseased", "Healthy")),
+    numericInput("sc_prev", "Apply to a different prevalence (optional, 0-1)",
+                 value = NA, min = 0, max = 1, step = 0.01, width = "100%")
+  ), "sc_out")
+
+# -- rates
+tab_rates <- tab("Rates",
+  tagList(
+    selectInput("rt_measure", "Measure", c(
+      "Rate ratio" = "rate_ratio", "Rate difference" = "rate_difference",
+      "Incidence rate, exposed" = "ir_exposed",
+      "Incidence rate, unexposed" = "ir_unexposed",
+      "Incidence rate, everyone" = "ir_total")),
+    tags$table(class = "table table-sm twobytwo",
+      tags$thead(tags$tr(tags$th(""), tags$th("Cases"), tags$th("Person-time"))),
+      tags$tbody(
+        tags$tr(tags$th("Exposed"), tags$td(num("rt_a", NULL, 41)),
+                tags$td(num("rt_pt1", NULL, 28010))),
+        tags$tr(tags$th("Unexposed"), tags$td(num("rt_c", NULL, 15)),
+                tags$td(num("rt_pt0", NULL, 19017))))),
+    textInput("rt_unit", "Person-time unit", "person-years", width = "100%"),
+    numericInput("rt_per", "Show rates per (blank = automatic)", value = NA,
+                 min = 1, width = "100%")
+  ), "rt_out")
+
+# -- stratified rates
+tab_strat_rates <- tab("Stratified rates",
+  tagList(
+    textAreaInput("sr_rows",
+      "Strata: one per line, as label, a, PT1, c, PT0",
+      paste("35-44, 32, 52407, 2, 18790", "45-54, 104, 43248, 12, 10673",
+            "55-64, 206, 28612, 28, 5710", "65-74, 186, 12663, 28, 2585",
+            "75-84, 102, 5317, 31, 1462", sep = "\n"),
+      rows = 7, width = "100%"),
+    p(class = "small text-muted",
+      "Example: coronary deaths among British male doctors by age, smokers",
+      "against non-smokers (Doll and Hill, 1966).")
+  ), "sr_out")
+
+# -- standardization
+tab_std <- tab("Standardization",
+  tagList(
+    radioButtons("sd_method", "Method", c(
+      "Direct: one population" = "direct1",
+      "Direct: compare two (CMF)" = "direct2",
+      "Indirect: SMR" = "smr")),
+    conditionalPanel("input.sd_method == 'direct1'",
+      textAreaInput("sd_rows1", "Strata: label, cases, person-time, standard population",
+        "0-39, 20, 40000, 60000\n40-64, 90, 30000, 30000\n65+, 400, 20000, 10000",
+        rows = 5, width = "100%")),
+    conditionalPanel("input.sd_method == 'direct2'",
+      textAreaInput("sd_rows2",
+        "Strata: label, cases 1, person-time 1, cases 2, person-time 2, standard population",
+        "0-39, 20, 40000, 45, 60000, 60000\n40-64, 90, 30000, 60, 20000, 30000\n65+, 400, 20000, 100, 5000, 10000",
+        rows = 5, width = "100%"),
+      textInput("sd_groups", "Names of the two populations", "Town A, Town B",
+                width = "100%")),
+    conditionalPanel("input.sd_method == 'smr'",
+      textAreaInput("sd_rows3", "Strata: label, observed cases, person-time, standard rate",
+        "40-49, 5, 12000, 150\n50-59, 15, 8000, 400\n60-69, 20, 3000, 1100",
+        rows = 5, width = "100%"),
+      numericInput("sd_rate_per", "Standard rates are per", 1e5, min = 1,
+                   width = "100%"),
+      numericInput("sd_crude", "Standard's crude rate, same units (optional)",
+                   value = NA, min = 0, width = "100%")),
+    conditionalPanel("input.sd_method != 'smr'",
+      numericInput("sd_per", "Show rates per (blank = automatic)", value = NA,
+                   min = 1, width = "100%")),
+    p(class = "small text-muted",
+      "Mid-year population counts can stand in for person-time. You supply",
+      "the standard: none is built in.")
+  ), "sd_out")
+
+# -- YPLL
+tab_ypll <- tab("YPLL",
+  tagList(
+    textAreaInput("yp_rows",
+      "Age groups: label, age at death (midpoint), deaths",
+      "<1, 0.5, 4\n1-19, 10, 2\n20-39, 30, 10\n40-59, 50, 25\n60-79, 70, 60\n80+, 85, 90",
+      rows = 7, width = "100%"),
+    numericInput("yp_limit", "Age limit", 75, min = 1, width = "100%"),
+    numericInput("yp_pop", "Population (optional, for the YPLL rate)", 50000,
+                 min = 1, width = "100%"),
+    p(class = "small text-muted",
+      "For individual deaths, give each death its own row with 1 death.")
+  ), "yp_out")
 
 ui <- page_navbar(
   title = "epibyhand",
   # The default theme ships precompiled. A Bootswatch theme or custom colours
   # would make Sass compile the stylesheet in the browser at every start-up,
   # which slows the first load.
+  theme = app_theme,
   header = tags$head(tags$style(HTML("
     .twobytwo td, .twobytwo th { vertical-align: middle; }
     .twobytwo .form-group { margin-bottom: 0; }
@@ -234,140 +386,10 @@ ui <- page_navbar(
     table { margin-bottom: 1rem; }
     th, td { padding: .2rem .6rem; }
   "))),
-  sidebar = sidebar(
-    width = 260,
-    intro,
-    radioButtons("verbose", "How much working",
-                 c("Full working" = 2, "Formulas only" = 1, "Answer only" = 0)),
-    radioButtons("display", "Show as",
-                 c("Typeset" = "typeset", "R console" = "console")),
-    selectInput("conf", "Confidence level", c("95%" = 0.95, "90%" = 0.90, "99%" = 0.99)),
-    sliderInput("digits", "Digits", min = 2, max = 6, value = 4, step = 1),
-    uiOutput("version")
-  ),
+  sidebar = page_sidebar_ui,
 
-  # -- 2 x 2 measures
-  tab("2 × 2 table",
-    tagList(
-      selectInput("tt_measure", "Measure", c(
-        "Risk ratio" = "risk_ratio", "Risk difference" = "risk_difference",
-        "Odds ratio" = "odds_ratio",
-        "Attributable fraction, exposed" = "af_exposed",
-        "Attributable fraction, population" = "af_population")),
-      two_by_two_inputs("tt", c(54, 16, 8, 42), c("Exposed", "Unexposed"),
-                        c("Case", "Non-case")),
-      p(class = "small text-muted",
-        "Example: a church picnic. Of 70 who ate the potato salad, 54 fell ill;",
-        "of 50 who did not, 8.")
-    ), "tt_out"),
-
-  # -- stratified 2 x 2
-  tab("Stratified",
-    tagList(
-      selectInput("st_measure", "Method", c(
-        "Mantel-Haenszel odds ratio" = "mh_odds_ratio",
-        "Mantel-Haenszel risk ratio" = "mh_risk_ratio",
-        "Breslow-Day homogeneity test" = "homogeneity")),
-      textAreaInput("st_rows", "Strata: one per line, as label, a, b, c, d",
-                    "Stratum 1, 10, 20, 5, 40\nStratum 2, 30, 15, 20, 25",
-                    rows = 6, width = "100%"),
-      p(class = "small text-muted",
-        "a, b: exposed cases and non-cases. c, d: unexposed cases and non-cases.")
-    ), "st_out"),
-
-  # -- screening
-  tab("Screening",
-    tagList(
-      radioButtons("sc_which", "Predictive value",
-                   c("Positive (PPV)" = "positive", "Negative (NPV)" = "negative"),
-                   inline = TRUE),
-      two_by_two_inputs("sc", c(90, 180, 10, 1720), c("Test +", "Test −"),
-                        c("Diseased", "Healthy")),
-      numericInput("sc_prev", "Apply to a different prevalence (optional, 0-1)",
-                   value = NA, min = 0, max = 1, step = 0.01, width = "100%")
-    ), "sc_out"),
-
-  # -- rates
-  tab("Rates",
-    tagList(
-      selectInput("rt_measure", "Measure", c(
-        "Rate ratio" = "rate_ratio", "Rate difference" = "rate_difference",
-        "Incidence rate, exposed" = "ir_exposed",
-        "Incidence rate, unexposed" = "ir_unexposed",
-        "Incidence rate, everyone" = "ir_total")),
-      tags$table(class = "table table-sm twobytwo",
-        tags$thead(tags$tr(tags$th(""), tags$th("Cases"), tags$th("Person-time"))),
-        tags$tbody(
-          tags$tr(tags$th("Exposed"), tags$td(num("rt_a", NULL, 41)),
-                  tags$td(num("rt_pt1", NULL, 28010))),
-          tags$tr(tags$th("Unexposed"), tags$td(num("rt_c", NULL, 15)),
-                  tags$td(num("rt_pt0", NULL, 19017))))),
-      textInput("rt_unit", "Person-time unit", "person-years", width = "100%"),
-      numericInput("rt_per", "Show rates per (blank = automatic)", value = NA,
-                   min = 1, width = "100%")
-    ), "rt_out"),
-
-  # -- stratified rates
-  tab("Stratified rates",
-    tagList(
-      textAreaInput("sr_rows",
-        "Strata: one per line, as label, a, PT1, c, PT0",
-        paste("35-44, 32, 52407, 2, 18790", "45-54, 104, 43248, 12, 10673",
-              "55-64, 206, 28612, 28, 5710", "65-74, 186, 12663, 28, 2585",
-              "75-84, 102, 5317, 31, 1462", sep = "\n"),
-        rows = 7, width = "100%"),
-      p(class = "small text-muted",
-        "Example: coronary deaths among British male doctors by age, smokers",
-        "against non-smokers (Doll and Hill, 1966).")
-    ), "sr_out"),
-
-  # -- standardization
-  tab("Standardization",
-    tagList(
-      radioButtons("sd_method", "Method", c(
-        "Direct: one population" = "direct1",
-        "Direct: compare two (CMF)" = "direct2",
-        "Indirect: SMR" = "smr")),
-      conditionalPanel("input.sd_method == 'direct1'",
-        textAreaInput("sd_rows1", "Strata: label, cases, person-time, standard population",
-          "0-39, 20, 40000, 60000\n40-64, 90, 30000, 30000\n65+, 400, 20000, 10000",
-          rows = 5, width = "100%")),
-      conditionalPanel("input.sd_method == 'direct2'",
-        textAreaInput("sd_rows2",
-          "Strata: label, cases 1, person-time 1, cases 2, person-time 2, standard population",
-          "0-39, 20, 40000, 45, 60000, 60000\n40-64, 90, 30000, 60, 20000, 30000\n65+, 400, 20000, 100, 5000, 10000",
-          rows = 5, width = "100%"),
-        textInput("sd_groups", "Names of the two populations", "Town A, Town B",
-                  width = "100%")),
-      conditionalPanel("input.sd_method == 'smr'",
-        textAreaInput("sd_rows3", "Strata: label, observed cases, person-time, standard rate",
-          "40-49, 5, 12000, 150\n50-59, 15, 8000, 400\n60-69, 20, 3000, 1100",
-          rows = 5, width = "100%"),
-        numericInput("sd_rate_per", "Standard rates are per", 1e5, min = 1,
-                     width = "100%"),
-        numericInput("sd_crude", "Standard's crude rate, same units (optional)",
-                     value = NA, min = 0, width = "100%")),
-      conditionalPanel("input.sd_method != 'smr'",
-        numericInput("sd_per", "Show rates per (blank = automatic)", value = NA,
-                     min = 1, width = "100%")),
-      p(class = "small text-muted",
-        "Mid-year population counts can stand in for person-time. You supply",
-        "the standard: none is built in.")
-    ), "sd_out"),
-
-  # -- YPLL
-  tab("YPLL",
-    tagList(
-      textAreaInput("yp_rows",
-        "Age groups: label, age at death (midpoint), deaths",
-        "<1, 0.5, 4\n1-19, 10, 2\n20-39, 30, 10\n40-59, 50, 25\n60-79, 70, 60\n80+, 85, 90",
-        rows = 7, width = "100%"),
-      numericInput("yp_limit", "Age limit", 75, min = 1, width = "100%"),
-      numericInput("yp_pop", "Population (optional, for the YPLL rate)", 50000,
-                   min = 1, width = "100%"),
-      p(class = "small text-muted",
-        "For individual deaths, give each death its own row with 1 death.")
-    ), "yp_out"),
+  tab_2x2, tab_strat, tab_screen, tab_rates,
+  tab_strat_rates, tab_std, tab_ypll,
 
   nav_spacer(),
   nav_item(tags$a("About", href = "https://github.com/rajsubediresearch/epibyhand-app",
