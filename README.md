@@ -40,9 +40,8 @@ For every result you can:
 
 ## For instructors
 
-The app needs no accounts and no installation: students need only Chrome,
-Edge or Firefox on a computer (not Safari, and not a phone or tablet; see
-[Browsers](#browsers)). The downloadable LaTeX is a convenient way to
+The app needs no accounts and no installation: students need only a
+current browser on a computer (see [Browsers](#browsers)). The downloadable LaTeX is a convenient way to
 produce answer keys. The R code shown under each result is the bridge from the
 app to the package itself, and the
 [epibyhand tutorial](https://github.com/rajsubediresearch/epibyhand-tutorial)
@@ -50,10 +49,9 @@ covers every function in depth.
 
 ## Browsers
 
-Use **Chrome, Edge or Firefox on a computer.** The app runs R inside the
-browser (webR), which Safari's engine cannot currently handle: in Safari, and
-in every browser on iPhone and iPad (they all use Safari's engine), the page
-shows a notice saying so instead of the app.
+Use a current version of **Chrome, Edge, Firefox or Safari on a computer.**
+Safari needs version 1.0.2 of the app or later. The app has not been tested on
+phones and tablets; if it does not load there, use a computer.
 
 ## If the page stays blank
 
@@ -63,7 +61,8 @@ shows a notice saying so instead of the app.
   private or incognito windows (in Firefox especially), Brave's shields, some
   privacy extensions, and the browsers built into other apps can block.
 * **After an update, reload with Cmd + Shift + R** (Ctrl + Shift + R on
-  Windows) so the browser does not keep an older version.
+  Windows) so the browser does not keep an older version. In Safari, quit and
+  reopen the browser instead: a forced reload there can itself show a 404.
 
 If it is still blank, open the browser's console (in Chrome: View → Developer
 → JavaScript Console) and include the red error lines in an

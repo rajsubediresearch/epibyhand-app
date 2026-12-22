@@ -50,17 +50,6 @@ jobs:
           shinylive::export("app", "site")
         shell: Rscript {0}
 
-      # Add a notice for Safari, iPhone and iPad visitors, whose browsers
-      # cannot currently run R in the browser (they would see a blank page).
-      - name: Add Safari notice
-        run: |
-          page <- readLines("site/index.html")
-          end <- grep("</body>", page, fixed = TRUE)
-          stopifnot(length(end) == 1)
-          page <- append(page, readLines("site-extra/safari-notice.html"), end - 1)
-          writeLines(page, "site/index.html")
-        shell: Rscript {0}
-
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
