@@ -41,7 +41,7 @@ For every result you can:
 ## For instructors
 
 The app needs no accounts and no installation: students need only a
-current browser on a computer or iPhone (see [Browsers](#browsers)). The
+current browser on a computer, tablet or phone (see [Browsers](#browsers)). The
 downloadable LaTeX is a convenient way to produce answer keys. The R code shown under each result is the bridge from the
 app to the package itself, and the
 [epibyhand tutorial](https://github.com/rajsubediresearch/epibyhand-tutorial)
@@ -49,12 +49,14 @@ covers every function in depth.
 
 ## Browsers
 
-Use a current version of **Chrome, Edge, Firefox or Safari on a computer.** The
-app also works on iPhone, where the tabs are in the ☰ menu at the top. It has
-not been tested on iPad or Android; if it does not load there, use a computer.
+Use a current version of **Chrome, Edge, Firefox or Safari.** The app also works
+on iPhone, iPad and Android. On narrow screens the tabs are in the ☰ menu at
+the top.
 
-## If the page stays blank
+## If the page stays blank or shows a 404
 
+* **Close the browser completely and open the app again.** This clears an
+  occasional "404 File not found" message in Safari, seen on an iPad.
 * **Give the first visit up to a minute.** R itself is downloading into the
   browser; later visits are much faster.
 * **Use a normal browser window.** The app relies on a service worker, which
